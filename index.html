@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>برنامه انتخاب واحد</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#f0f2f5;color:#1a1a2e;direction:rtl;min-height:100vh}
+.container{max-width:1200px;margin:0 auto;padding:16px}
+
+/* Header */
+.header{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;padding:20px 24px;border-radius:16px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;box-shadow:0 4px 15px rgba(102,126,234,.4)}
+.header h1{font-size:1.4rem;font-weight:700}
+.header-stats{display:flex;gap:16px;align-items:center}
+.stat-badge{background:rgba(255,255,255,.2);padding:6px 16px;border-radius:20px;font-size:.9rem;font-weight:600;backdrop-filter:blur(4px)}
+.stat-badge.conflict{background:rgba(255,80,80,.7);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+
+/* Buttons */
+.btn{padding:8px 18px;border:none;border-radius:10px;cursor:pointer;font-size:.85rem;font-weight:600;transition:all .2s;font-family:inherit}
+.btn:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.btn-primary{background:#667eea;color:#fff}
+.btn-danger{background:#e74c3c;color:#fff}
+.btn-outline{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.btn-sm{padding:5px 12px;font-size:.8rem}
+
+/* Conflicts Panel */
+.conflicts-panel{background:#fff5f5;border:2px solid #e74c3c;border-radius:12px;padding:16px;margin-bottom:20px;display:none}
+.conflicts-panel.show{display:block}
+.conflicts-panel h3{color:#e74c3c;margin-bottom:10px;font-size:1rem}
+.conflict-item{background:#fff;padding:10px 14px;border-radius:8px;margin-bottom:8px;border-right:4px solid #e74c3c;font-size:.85rem;line-height:1.7}
+.conflict-item:last-child{margin-bottom:0}
+.conflict-item .icon{margin-left:6px}
+
+/* Toolbar */
+.toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.search-box{flex:1;min-width:200px;padding:10px 16px;border:2px solid #ddd;border-radius:10px;font-size:.9rem;font-family:inherit;direction:rtl;transition:border-color .2s}
+.search-box:focus{outline:none;border-color:#667eea}
+.gender-select{padding:10px 16px;border:2px solid #ddd;border-radius:10px;font-size:.9rem;font-family:inherit;background:#fff;cursor:pointer}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:16px;background:#e8eaf0;padding:4px;border-radius:12px;width:fit-content}
+.tab{padding:8px 20px;border:none;border-radius:10px;cursor:pointer;font-size:.85rem;font-weight:600;background:transparent;color:#666;transition:all .2s;font-family:inherit}
+.tab.active{background:#fff;color:#667eea;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+
+/* View Sections */
+.view-section{display:none}
+.view-section.active{display:block}
+
+/* Course Cards */
+.courses-grid{display:flex;flex-direction:column;gap:10px}
+.course-card{background:#fff;border:2px solid #e8eaf0;border-radius:12px;padding:14px 18px;cursor:pointer;transition:all .25s;position:relative;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.course-card:hover{border-color:#667eea;box-shadow:0 4px 12px rgba(102,126,234,.15)}
+.course-card.selected{border-color:#667eea;background:#f0f3ff}
+.course-card.conflict-card{border-color:#e74c3c;background:#fff8f8}
+.course-card.incompatible{opacity:.45;pointer-events:none}
+.course-card.hidden{display:none}
+
+.card-header{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.card-code{font-size:.8rem;color:#888;background:#f5f5f5;padding:3px 10px;border-radius:6px;font-weight:600;white-space:nowrap}
+.card-check{width:22px;height:22px;border:2px solid #ccc;border-radius:6px;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+.course-card.selected .card-check{background:#667eea;border-color:#667eea;color:#fff}
+
+.card-name{font-size:.95rem;font-weight:700;color:#1a1a2e;line-height:1.5;min-width:180px}
+.card-prof{font-size:.82rem;color:#555;min-width:140px}
+.card-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.badge{padding:3px 10px;border-radius:6px;font-size:.73rem;font-weight:600;white-space:nowrap}
+.badge-units{background:#e8f5e9;color:#2e7d32}
+.badge-gender{background:#fff3e0;color:#e65100}
+.badge-gender.mixed{background:#e3f2fd;color:#1565c0}
+.badge-cap{background:#f3e5f5;color:#7b1fa2}
+
+.card-sessions{font-size:.8rem;color:#555;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.card-sessions span{background:#f0f2f5;padding:2px 8px;border-radius:5px;white-space:nowrap}
+.card-exam{font-size:.8rem;color:#d32f2f;font-weight:600;padding:3px 10px;background:#fff0f0;border-radius:6px;white-space:nowrap}
+.btn-hide{background:none;border:none;cursor:pointer;font-size:1.1rem;padding:4px;border-radius:6px;color:#999;transition:all .2s;line-height:1}
+.btn-hide:hover{background:#fee;color:#e74c3c}
+.btn-hide.hidden-course{color:#27ae60}
+.course-card.hidden-card{opacity:.35;border-style:dashed}
+.card-incompatible{font-size:.8rem;color:#e65100;font-weight:600;margin-top:6px}
+
+/* Timetable */
+.timetable-wrapper{overflow-x:auto;background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.timetable{display:grid;grid-template-columns:60px repeat(7,1fr);border:1px solid #e0e0e0;border-radius:10px;overflow:hidden;min-width:700px}
+.tt-header{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;padding:10px 4px;text-align:center;font-size:.8rem;font-weight:700}
+.tt-time-header{background:linear-gradient(135deg,#555,#333)}
+.tt-time{background:#f8f9fa;padding:6px 4px;text-align:center;font-size:.7rem;color:#666;border-bottom:1px solid #eee;font-weight:600;min-height:56px;display:flex;align-items:center;justify-content:center}
+.tt-cell{border-bottom:1px solid #eee;border-left:1px solid #eee;position:relative;min-height:56px}
+.tt-cell.conflict-bg{background:#fff0f0!important}
+
+/* Timetable blocks */
+.tt-block{position:absolute;left:3px;right:3px;border-radius:8px;padding:4px 8px;font-size:.7rem;font-weight:600;overflow:hidden;z-index:1;cursor:pointer;transition:all .2s;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.tt-block:hover{transform:scale(1.02);z-index:2;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.tt-block .block-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.72rem}
+.tt-block .block-time{font-size:.62rem;opacity:.85;white-space:nowrap}
+.tt-block.conflict-block{border:2px solid #e74c3c;animation:conflictBlink 1.5s infinite}
+@keyframes conflictBlink{0%,100%{opacity:1}50%{opacity:.7}}
+
+/* Exam List */
+.exam-list{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.exam-item{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid #eee}
+.exam-item:last-child{border-bottom:none}
+.exam-date{background:#e74c3c;color:#fff;padding:8px 14px;border-radius:10px;font-size:.85rem;font-weight:700;white-space:nowrap}
+.exam-info{flex:1;font-size:.85rem;line-height:1.6}
+.exam-conflict{background:#fff0f0;border:1px solid #e74c3c;border-radius:10px}
+.no-selection{text-align:center;color:#999;padding:40px;font-size:1rem}
+
+/* Course colors */
+.color-0{background:#667eea;color:#fff}
+.color-1{background:#f093fb;color:#fff}
+.color-2{background:#4facfe;color:#fff}
+.color-3{background:#43e97b;color:#fff}
+.color-4{background:#fa709a;color:#fff}
+.color-5{background:#fee140;color:#333}
+.color-6{background:#a18cd1;color:#fff}
+.color-7{background:#fbc2eb;color:#333}
+.color-8{background:#ff9a9e;color:#fff}
+.color-9{background:#a1c4fd;color:#333}
+.color-10{background:#84fab0;color:#333}
+.color-11{background:#cfd9df;color:#333}
+.color-12{background:#f6d365;color:#333}
+.color-13{background:#fda085;color:#fff}
+.color-14{background:#d4fc79;color:#333}
+.color-15{background:#96e6a1;color:#333}
+
+/* Toast */
+.toast-container{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 24px;border-radius:10px;color:#fff;font-size:.9rem;font-weight:600;box-shadow:0 4px 15px rgba(0,0,0,.2);animation:slideIn .3s ease;direction:rtl}
+.toast-success{background:#27ae60}
+.toast-error{background:#e74c3c}
+.toast-info{background:#3498db}
+@keyframes slideIn{from{transform:translateY(-20px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:16px;padding:24px;width:90%;max-width:700px;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.modal h2{margin-bottom:12px;font-size:1.1rem;color:#1a1a2e}
+.modal p{font-size:.85rem;color:#666;margin-bottom:12px;line-height:1.7}
+.modal textarea{width:100%;flex:1;min-height:300px;border:2px solid #ddd;border-radius:10px;padding:12px;font-family:monospace;font-size:.85rem;direction:rtl;resize:vertical;line-height:1.6}
+.modal textarea:focus{outline:none;border-color:#667eea}
+.modal-actions{display:flex;gap:10px;margin-top:14px;justify-content:flex-start}
+.modal-actions .btn{padding:10px 24px}
+
+/* Responsive */
+@media(max-width:768px){
+  .courses-grid{flex-direction:column}
+  .course-card{flex-direction:column;align-items:flex-start;gap:8px}
+  .header{flex-direction:column;text-align:center}
+  .header-stats{justify-content:center}
+  .toolbar{flex-direction:column}
+}
+
+/* Print */
+@media print{
+  .toolbar,.tabs,.conflicts-panel,.btn{display:none!important}
+  .view-section{display:block!important}
+  .course-card{break-inside:avoid;border:1px solid #ccc}
+  .timetable-wrapper{overflow:visible}
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <h1> برنامه انتخاب واحد</h1>
+    <div class="header-stats">
+      <span class="stat-badge" id="totalUnits">واحد انتخابی: ۰</span>
+      <span class="stat-badge" id="selectedCount">تعداد درس: ۰</span>
+      <span class="stat-badge conflict" id="conflictCount" style="display:none">تداخل: ۰</span>
+      <button class="btn btn-outline btn-sm" onclick="showImportModal()">ورود دروس</button>
+      <button class="btn btn-outline btn-sm" onclick="clearAllCourses()">پاک کردن دروس</button>
+      <button class="btn btn-outline btn-sm" onclick="clearSelection()">پاک کردن انتخاب</button>
+      <button class="btn btn-outline btn-sm" onclick="window.print()">چاپ</button>
+    </div>
+  </div>
+
+  <!-- Conflicts Panel -->
+  <div class="conflicts-panel" id="conflictsPanel">
+    <h3>⚠️ هشدارهای تداخل</h3>
+    <div id="conflictsList"></div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <input type="text" class="search-box" id="searchBox" placeholder="جستجوی نام درس، استاد یا کد..." oninput="filterCourses()">
+    <select class="gender-select" id="genderSelect" onchange="filterCourses()">
+      <option value="">جنسیت: همه</option>
+      <option value="مرد">مرد</option>
+      <option value="زن">زن</option>
+      <option value="مختلط">مختلط</option>
+    </select>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('list')">لیست دروس</button>
+    <button class="tab" onclick="switchTab('timetable')">برنامه هفتگی</button>
+    <button class="tab" onclick="switchTab('exams')">برنامه امتحانات</button>
+  </div>
+
+  <!-- Courses List View -->
+  <div class="view-section active" id="viewList">
+    <div class="courses-grid" id="coursesGrid"></div>
+  </div>
+
+  <!-- Timetable View -->
+  <div class="view-section" id="viewTimetable">
+    <div class="timetable-wrapper">
+      <div class="timetable" id="timetable"></div>
+    </div>
+  </div>
+
+  <!-- Exams View -->
+  <div class="view-section" id="viewExams">
+    <div class="exam-list" id="examList">
+      <div class="no-selection">ابتدا دروس مورد نظر را انتخاب کنید</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Import Modal -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal">
+    <h2>ورود اطلاعات دروس</h2>
+    <p>اطلاعات دروس را بر اساس فرمت زیر در کادر زیر کپی-پیست کنید. فرمت هر درس شامل کد درس، نام و اطلاعات، ساعات کلاس و امتحان است.</p>
+    <textarea id="importTextarea" placeholder="کد درس را اینجا کپی کنید...
+
+نمونه:
+۱۲۱۴۰۰۸_۰۱
+انقلاب اسلامي ايران	۲	۰	۳۰	زن	برزن مرضيه
+درس(ت): دوشنبه ۱۴:۰۰-۱۶:۰۰
+امتحان(۱۴۰۵/۱۰/۱۲) ساعت : ۰۸:۰۰-۱۱:۰۰"></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="importCourses()">ورود دروس</button>
+      <button class="btn" style="background:#eee" onclick="closeImportModal()">انصراف</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+
+const COLORS = [
+  '#667eea','#f093fb','#4facfe','#43e97b','#fa709a',
+  '#a18cd1','#84fab0','#f6d365','#fda085','#d4fc79',
+  '#96e6a1','#cfd9df','#ff9a9e','#a1c4fd','#fee140','#fbc2eb'
+];
+
+const DAYS = ['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+const DAY_ALIASES = {
+  'شنبه':'شنبه','يكشنبه':'یکشنبه','یکشنبه':'یکشنبه','يك شنبه':'یکشنبه','یک شنبه':'یکشنبه',
+  'دوشنبه':'دوشنبه','سهشنبه':'سه‌شنبه','سه شنبه':'سه‌شنبه','سه‌شنبه':'سه‌شنبه',
+  'چهارشنبه':'چهارشنبه','چهار شنبه':'چهارشنبه','پنجشنبه':'پنجشنبه','جمعه':'جمعه'
+};
+
+let allCourses = [];
+let selectedKeys = new Set();
+let hiddenCourses = new Set();
+let courseColors = {};
+
+function faToEn(str) {
+  const map = {'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9',
+    '\u0660':'0','\u0661':'1','\u0662':'2','\u0663':'3','\u0664':'4','\u0665':'5','\u0666':'6','\u0667':'7','\u0668':'8','\u0669':'9'};
+  return str.replace(/[۰-۹٠-٩]/g, c => map[c] || c);
+}
+
+function enToFa(num) {
+  const map = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+  return String(num).replace(/[0-9]/g, c => map[+c]);
+}
+
+function normalize(str) {
+  return str.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').replace(/\s+/g,' ').trim();
+}
+
+function parseTimeToMinutes(str) {
+  const parts = faToEn(str.trim()).split(':');
+  return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+}
+
+function minutesToFa(mins) {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return enToFa(h) + ':' + enToFa(m.toString().padStart(2, '0'));
+}
+
+function resolveDay(raw) {
+  const n = normalize(raw);
+  let best = null;
+  for (const [alias, resolved] of Object.entries(DAY_ALIASES)) {
+    if (n.includes(alias)) {
+      if (!best || alias.length > best[0].length) best = [alias, resolved];
+    }
+  }
+  return best ? best[1] : n;
+}
+
+function parseCourses(text) {
+  const lines = text.split('\n');
+  const courses = [];
+  const skipWords = ['شماره و گروه','نام درس','واحد','ظرفيت','ساعات ارائه','محل','توضيحات'];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i].trim();
+    i++;
+    if (!line) continue;
+    if (skipWords.some(w => line.includes(w))) continue;
+
+    const codeMatch = faToEn(line).match(/^(\d{7})_(\d{2})$/);
+    if (!codeMatch) continue;
+
+    const key = line;
+    const code = codeMatch[1];
+    const group = codeMatch[2];
+
+    while (i < lines.length && !lines[i].trim()) i++;
+
+    if (i >= lines.length) break;
+    const nameLine = lines[i].trim();
+    i++;
+
+    if (!nameLine || skipWords.some(w => nameLine.includes(w)) || faToEn(nameLine).match(/^\d{7}_/)) {
+      continue;
+    }
+
+    let name = '', units = 0, practical = 0, capacity = 0, gender = '', prof = '';
+    const tabParts = nameLine.split('\t').filter(p => p.trim());
+    if (tabParts.length >= 5) {
+      name = tabParts[0].trim();
+      units = parseInt(faToEn(tabParts[1])) || 0;
+      practical = parseInt(faToEn(tabParts[2])) || 0;
+      capacity = parseInt(faToEn(tabParts[3])) || 0;
+      gender = tabParts[4].trim();
+      prof = tabParts.slice(5).join(' ').trim();
+    } else {
+      const m = nameLine.match(/^(.+?)\s+(\d+)\s+(\d+)\s+(\d+)\s+(مختلط|زن|مرد)\s*(.*)$/);
+      if (m) {
+        name = m[1].trim();
+        units = parseInt(faToEn(m[2])) || 0;
+        practical = parseInt(faToEn(m[3])) || 0;
+        capacity = parseInt(faToEn(m[4])) || 0;
+        gender = m[5].trim();
+        prof = (m[6] || '').trim();
+      } else {
+        name = nameLine;
+      }
+    }
+
+    const sessions = [];
+    let exam = null;
+
+    while (i < lines.length) {
+      const sl = lines[i].trim();
+      if (!sl || faToEn(sl).match(/^\d{7}_/) || skipWords.some(w => sl.includes(w))) break;
+      i++;
+
+      const slNorm = sl.replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212]/g, '-').replace(/[۰-۹]/g, c => String.fromCharCode(c.charCodeAt(0) - 1728)).replace(/[٠-٩]/g, c => String.fromCharCode(c.charCodeAt(0) - 1584));
+
+      const examMatch = slNorm.match(/امتحان\((.+?)\)\s*ساعت\s*:\s*(.+?)\s*-\s*(.+)/);
+      if (examMatch) {
+        exam = {
+          date: examMatch[1].trim(),
+          start: parseTimeToMinutes(examMatch[2]),
+          end: parseTimeToMinutes(examMatch[3]),
+          raw: sl
+        };
+        continue;
+      }
+
+      const sessionMatch = slNorm.match(/^(.+?)\((ت|ع)\)\s*:\s*(.+?)\s+(\d+:\d+)\s*-\s*(\d+:\d+)$/);
+      if (sessionMatch) {
+        const dayStr = resolveDay(sessionMatch[3]);
+        sessions.push({
+          kind: sessionMatch[1].trim(),
+          type: sessionMatch[2],
+          day: DAYS.indexOf(dayStr),
+          dayName: dayStr,
+          start: parseTimeToMinutes(sessionMatch[4]),
+          end: parseTimeToMinutes(sessionMatch[5]),
+          raw: sl
+        });
+        continue;
+      }
+    }
+
+    courses.push({
+      key, code, group, name, units, practical, capacity, gender, prof,
+      sessions, exam,
+      colorIdx: courses.length % COLORS.length
+    });
+  }
+  return courses;
+}
+
+function hasConflict(a, b) {
+  for (const sa of a.sessions) {
+    for (const sb of b.sessions) {
+      if (sa.day === sb.day && sa.day >= 0 && sa.day < 7) {
+        if (sa.start < sb.end && sb.start < sa.end) {
+          return { type: 'class', day: sa.day, dayName: sa.dayName, start: Math.max(sa.start, sb.start), end: Math.min(sa.end, sb.end) };
+        }
+      }
+    }
+  }
+  if (a.exam && b.exam && a.exam.date === b.exam.date) {
+    if (a.exam.start < b.exam.end && b.exam.start < a.exam.end) {
+      return { type: 'exam', date: a.exam.date, start: Math.max(a.exam.start, b.exam.start), end: Math.min(a.exam.end, b.exam.end) };
+    }
+  }
+  return null;
+}
+
+function computeConflicts() {
+  const sel = allCourses.filter(c => selectedKeys.has(c.key));
+  const conflicts = [];
+  const conflictKeys = new Set();
+
+  for (let i = 0; i < sel.length; i++) {
+    for (let j = i + 1; j < sel.length; j++) {
+      if (sel[i].code === sel[j].code) {
+        conflicts.push({
+          type: 'duplicate',
+          msg: `دو گروه از درس «${sel[i].name}» انتخاب شده (گروه‌های ${sel[i].group} و ${sel[j].group})`,
+          keys: [sel[i].key, sel[j].key]
+        });
+        conflictKeys.add(sel[i].key);
+        conflictKeys.add(sel[j].key);
+      }
+
+      const conf = hasConflict(sel[i], sel[j]);
+      if (conf) {
+        if (conf.type === 'class') {
+          conflicts.push({
+            type: 'class',
+            msg: `تداخل کلاسی: «${sel[i].name}» و «${sel[j].name}» — ${conf.dayName} ${minutesToFa(conf.start)} تا ${minutesToFa(conf.end)}`,
+            keys: [sel[i].key, sel[j].key]
+          });
+        } else {
+          conflicts.push({
+            type: 'exam',
+            msg: `تداخل امتحان: «${sel[i].name}» و «${sel[j].name}» — تاریخ ${conf.date} ساعت ${minutesToFa(conf.start)} تا ${minutesToFa(conf.end)}`,
+            keys: [sel[i].key, sel[j].key]
+          });
+        }
+        conflictKeys.add(sel[i].key);
+        conflictKeys.add(sel[j].key);
+      }
+    }
+  }
+  return { conflicts, conflictKeys };
+}
+
+function renderCourses() {
+  const grid = document.getElementById('coursesGrid');
+  grid.innerHTML = '';
+
+  if (allCourses.length === 0) {
+    grid.innerHTML = '<div class="no-selection">هیچ درسی وارد نشده. روی «ورود دروس» کلیک کنید.</div>';
+    return;
+  }
+
+  const sorted = [...allCourses].sort((a, b) => {
+    const ah = hiddenCourses.has(a.key) ? 1 : 0;
+    const bh = hiddenCourses.has(b.key) ? 1 : 0;
+    return ah - bh;
+  });
+
+  sorted.forEach((c, idx) => {
+    const card = document.createElement('div');
+    card.className = 'course-card';
+    card.id = 'card-' + c.key;
+    card.onclick = (e) => { if (e.target.tagName !== 'INPUT') toggleCourse(c.key); };
+
+    const genderBadge = c.gender === 'مختلط' ? 'badge-gender mixed' : 'badge-gender';
+    const isHidden = hiddenCourses.has(c.key);
+
+    card.innerHTML = `
+      <button class="btn-hide ${isHidden ? 'hidden-course' : ''}" onclick="event.stopPropagation();toggleHide('${c.key}')" title="${isHidden ? 'نمایش' : 'مخفی کردن'}">${isHidden ? '👁' : '👁‍🗨'}</button>
+      <div class="card-header">
+        <div class="card-check" id="check-${c.key}"></div>
+        <div class="card-code">${c.key}</div>
+      </div>
+      <div class="card-name">${c.name}</div>
+      <div class="card-prof">${c.prof}</div>
+      <div class="card-badges">
+        <span class="badge badge-units">${enToFa(c.units)} واحد</span>
+        <span class="badge ${genderBadge}">${c.gender}</span>
+      </div>
+      <div class="card-sessions">
+        ${c.sessions.map(s => `<span>${s.raw}</span>`).join('')}
+        ${c.exam ? `<span style="color:#d32f2f;background:#fff0f0">${c.exam.raw}</span>` : ''}
+      </div>
+    `;
+
+    grid.appendChild(card);
+  });
+}
+
+function toggleCourse(key) {
+  if (selectedKeys.has(key)) {
+    selectedKeys.delete(key);
+  } else {
+    selectedKeys.add(key);
+  }
+  saveSelection();
+  updateUI();
+}
+
+function clearSelection() {
+  selectedKeys.clear();
+  saveSelection();
+  updateUI();
+  showToast('انتخاب‌ها پاک شد', 'info');
+}
+
+function toggleHide(key) {
+  if (hiddenCourses.has(key)) {
+    hiddenCourses.delete(key);
+  } else {
+    hiddenCourses.add(key);
+  }
+  try { localStorage.setItem('hiddenCourses', JSON.stringify([...hiddenCourses])); } catch(e) {}
+  renderCourses();
+  updateUI();
+}
+
+function clearAllCourses() {
+  if (!confirm('همه دروس وارد شده پاک شوند؟')) return;
+  allCourses = [];
+  selectedKeys.clear();
+  hiddenCourses.clear();
+  try {
+    localStorage.removeItem('coursesData');
+    localStorage.removeItem('selectedCourses');
+    localStorage.removeItem('hiddenCourses');
+  } catch(e) {}
+  renderCourses();
+  updateUI();
+  showToast('دروس پاک شد', 'info');
+  showImportModal();
+}
+
+function loadHidden() {
+  try {
+    const saved = localStorage.getItem('hiddenCourses');
+    if (saved) JSON.parse(saved).forEach(k => hiddenCourses.add(k));
+  } catch(e) {}
+}
+
+function updateUI() {
+  const { conflicts, conflictKeys } = computeConflicts();
+
+  document.querySelectorAll('.course-card').forEach(card => {
+    const key = card.id.replace('card-', '');
+    const isSelected = selectedKeys.has(key);
+    const hasConf = conflictKeys.has(key);
+
+    card.classList.toggle('selected', isSelected);
+    card.classList.toggle('conflict-card', isSelected && hasConf);
+    card.classList.toggle('hidden-card', hiddenCourses.has(key));
+
+    const check = card.querySelector('.card-check');
+    check.innerHTML = isSelected ? '✓' : '';
+  });
+
+  let totalUnits = 0;
+  let count = 0;
+  selectedKeys.forEach(key => {
+    const c = allCourses.find(x => x.key === key);
+    if (c) { totalUnits += c.units; count++; }
+  });
+
+  document.getElementById('totalUnits').textContent = `واحد انتخابی: ${enToFa(totalUnits)}`;
+  document.getElementById('selectedCount').textContent = `تعداد درس: ${enToFa(count)}`;
+
+  const conflictPanel = document.getElementById('conflictsPanel');
+  const conflictListEl = document.getElementById('conflictsList');
+  const conflictBadge = document.getElementById('conflictCount');
+
+  if (conflicts.length > 0) {
+    conflictPanel.classList.add('show');
+    conflictBadge.style.display = '';
+    conflictBadge.textContent = `تداخل: ${enToFa(conflicts.length)}`;
+    conflictListEl.innerHTML = conflicts.map(c =>
+      `<div class="conflict-item" onmouseenter="highlightConflicts([${c.keys.map(k=>`'${k}'`).join(',')}])" onmouseleave="unhighlightConflicts()">${c.msg}</div>`
+    ).join('');
+  } else {
+    conflictPanel.classList.remove('show');
+    conflictBadge.style.display = 'none';
+  }
+
+  renderTimetable();
+  renderExams();
+}
+
+function highlightConflicts(keys) {
+  keys.forEach(k => {
+    const card = document.getElementById('card-' + k);
+    if (card) card.style.boxShadow = '0 0 0 3px #e74c3c';
+  });
+}
+
+function unhighlightConflicts() {
+  document.querySelectorAll('.course-card').forEach(c => c.style.boxShadow = '');
+}
+
+function renderTimetable() {
+  const container = document.getElementById('timetable');
+  container.innerHTML = '';
+
+  const headerEmpty = document.createElement('div');
+  headerEmpty.className = 'tt-header tt-time-header';
+  headerEmpty.textContent = 'ساعت';
+  container.appendChild(headerEmpty);
+
+  DAYS.forEach(day => {
+    const h = document.createElement('div');
+    h.className = 'tt-header';
+    h.textContent = day;
+    container.appendChild(h);
+  });
+
+  const startHour = 8;
+  const endHour = 20;
+  const hourHeight = 56;
+
+  for (let h = startHour; h <= endHour; h++) {
+    const timeCell = document.createElement('div');
+    timeCell.className = 'tt-time';
+    timeCell.textContent = enToFa(h) + ':۰۰';
+    container.appendChild(timeCell);
+
+    for (let d = 0; d < 7; d++) {
+      const cell = document.createElement('div');
+      cell.className = 'tt-cell';
+      cell.id = `cell-${d}-${h}`;
+      container.appendChild(cell);
+    }
+  }
+
+  const sel = allCourses.filter(c => selectedKeys.has(c.key));
+  const { conflictKeys } = computeConflicts();
+
+  sel.forEach(c => {
+    c.sessions.forEach((s, si) => {
+      if (s.day < 0 || s.day > 6) return;
+      const cellId = `cell-${s.day}-${Math.floor(s.start / 60)}`;
+      const cell = document.getElementById(cellId);
+      if (!cell) return;
+
+      const block = document.createElement('div');
+      const isConf = conflictKeys.has(c.key);
+      block.className = `tt-block color-${c.colorIdx % COLORS.length}` + (isConf ? ' conflict-block' : '');
+      block.style.background = COLORS[c.colorIdx % COLORS.length];
+      block.style.color = c.colorIdx % COLORS.length === 5 || c.colorIdx % COLORS.length === 7 || c.colorIdx % COLORS.length === 9 || c.colorIdx % COLORS.length === 11 || c.colorIdx % COLORS.length === 12 || c.colorIdx % COLORS.length === 14 || c.colorIdx % COLORS.length === 15 ? '#333' : '#fff';
+
+      const topOffset = (s.start - startHour * 60) * (hourHeight / 60);
+      const height = (s.end - s.start) * (hourHeight / 60);
+
+      block.style.top = topOffset + 'px';
+      block.style.height = Math.max(height, 20) + 'px';
+      block.style.position = 'absolute';
+      block.style.left = '3px';
+      block.style.right = '3px';
+
+      block.innerHTML = `<div class="block-name">${c.name}</div><div class="block-time">${minutesToFa(s.start)}-${minutesToFa(s.end)}</div>`;
+      block.title = `${c.name} (${c.key})\n${s.raw}\n${c.prof}`;
+
+      cell.style.position = 'relative';
+      cell.appendChild(block);
+    });
+  });
+}
+
+function renderExams() {
+  const container = document.getElementById('examList');
+  const sel = allCourses.filter(c => selectedKeys.has(c.key) && c.exam);
+
+  if (sel.length === 0) {
+    container.innerHTML = '<div class="no-selection">' + (selectedKeys.size > 0 ? 'امتحانی برای دروس انتخابی وجود ندارد' : 'ابتدا دروس مورد نظر را انتخاب کنید') + '</div>';
+    return;
+  }
+
+  const { conflictKeys } = computeConflicts();
+  sel.sort((a, b) => {
+    const dA = faToEn(a.exam.date).split('/').join('');
+    const dB = faToEn(b.exam.date).split('/').join('');
+    return dA.localeCompare(dB) || a.exam.start - b.exam.start;
+  });
+
+  container.innerHTML = sel.map(c => {
+    const isConf = conflictKeys.has(c.key);
+    return `<div class="exam-item ${isConf ? 'exam-conflict' : ''}">
+      <div class="exam-date">${c.exam.date}<br><small>${minutesToFa(c.exam.start)}-${minutesToFa(c.exam.end)}</small></div>
+      <div class="exam-info">
+        <strong>${c.name}</strong> (گروه ${c.group})<br>
+        <small>${c.prof} — ${c.key}</small>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterCourses() {
+  const search = document.getElementById('searchBox').value.trim().toLowerCase();
+  const gender = document.getElementById('genderSelect').value;
+
+  allCourses.forEach(c => {
+    const card = document.getElementById('card-' + c.key);
+    if (!card) return;
+
+    let show = true;
+    if (hiddenCourses.has(c.key)) show = false;
+    if (show && search) {
+      const matchStr = `${c.name} ${c.prof} ${c.key} ${c.code}`.toLowerCase();
+      if (!matchStr.includes(search)) show = false;
+    }
+    if (gender && c.gender !== gender && c.gender !== 'مختلط') {
+      show = false;
+    }
+
+    card.classList.toggle('hidden', !show);
+  });
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+
+  event.target.classList.add('active');
+  if (tab === 'list') document.getElementById('viewList').classList.add('active');
+  else if (tab === 'timetable') document.getElementById('viewTimetable').classList.add('active');
+  else if (tab === 'exams') document.getElementById('viewExams').classList.add('active');
+}
+
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+function saveSelection() {
+  try { localStorage.setItem('selectedCourses', JSON.stringify([...selectedKeys])); } catch(e) {}
+}
+
+function loadSelection() {
+  try {
+    const saved = localStorage.getItem('selectedCourses');
+    if (saved) {
+      const arr = JSON.parse(saved);
+      arr.forEach(k => {
+        if (allCourses.some(c => c.key === k)) selectedKeys.add(k);
+      });
+    }
+  } catch(e) {}
+}
+
+function showImportModal() {
+  document.getElementById('importModal').classList.add('show');
+  document.getElementById('importTextarea').focus();
+}
+
+function closeImportModal() {
+  document.getElementById('importModal').classList.remove('show');
+}
+
+function importCourses() {
+  const text = document.getElementById('importTextarea').value.trim();
+  if (!text) {
+    showToast('کادر خالی است', 'error');
+    return;
+  }
+
+  const parsed = parseCourses(text);
+  if (parsed.length === 0) {
+    showToast('هیچ درسی پیدا نشد! فرمت ورودی را بررسی کنید.', 'error');
+    return;
+  }
+
+  allCourses = parsed;
+  assignColors();
+  selectedKeys.clear();
+  try {
+    localStorage.setItem('coursesData', text);
+    localStorage.removeItem('selectedCourses');
+  } catch(e) {}
+  renderCourses();
+  updateUI();
+  closeImportModal();
+  showToast(`${enToFa(parsed.length)} درس با موفقیت وارد شد`, 'success');
+}
+
+function loadFromStorage() {
+  try {
+    const saved = localStorage.getItem('coursesData');
+    if (saved && saved.trim()) {
+      const parsed = parseCourses(saved);
+      if (parsed.length > 0) return { courses: parsed, raw: saved };
+    }
+  } catch(e) {}
+  return null;
+}
+
+document.getElementById('importModal').addEventListener('click', function(e) {
+  if (e.target === this) closeImportModal();
+});
+
+function assignColors() {
+  const codeMap = {};
+  let colorIdx = 0;
+  allCourses.forEach(c => {
+    if (!(c.code in codeMap)) {
+      codeMap[c.code] = colorIdx++;
+    }
+    c.colorIdx = codeMap[c.code];
+  });
+}
+
+const stored = loadFromStorage();
+if (stored) {
+  allCourses = stored.courses;
+}
+assignColors();
+loadHidden();
+loadSelection();
+renderCourses();
+updateUI();
+if (allCourses.length === 0) showImportModal();
+</script>
+</body>
+</html>
