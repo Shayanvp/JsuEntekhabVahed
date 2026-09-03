@@ -232,6 +232,24 @@ body{font-family:'Vazirmatn','Segoe UI',Tahoma,Arial,sans-serif;color:var(--text
 .no-selection{text-align:center;color:var(--text-3);padding:48px 20px;font-size:.95rem}
 .no-selection::before{content:'📭';display:block;font-size:2.2rem;margin-bottom:10px}
 
+/* Selected Courses List */
+.selected-list{display:flex;flex-direction:column;gap:10px}
+.selected-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--primary-grad);color:#fff;border-radius:var(--radius);padding:16px 20px;box-shadow:0 8px 20px rgba(99,102,241,.3);font-size:.95rem}
+.selected-summary.has-conflict{background:linear-gradient(135deg,#ef4444,#f87171);box-shadow:0 8px 20px rgba(239,68,68,.3)}
+.selected-summary strong{font-size:1.15rem}
+.selected-state{background:rgba(255,255,255,.22);padding:4px 14px;border-radius:99px;margin-inline-start:10px;font-size:.8rem;font-weight:700;white-space:nowrap}
+.selected-item{position:relative;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px 18px;display:flex;gap:14px;align-items:flex-start;box-shadow:var(--shadow-sm);overflow:hidden;transition:all .2s}
+.selected-item:hover{box-shadow:var(--shadow)}
+.selected-item-conflict{border-color:var(--danger);background:var(--danger-bg)}
+.sel-main{flex:1;min-width:0}
+.sel-title{font-weight:700;font-size:.95rem;color:var(--text);margin-bottom:2px;line-height:1.6}
+.sel-code{font-size:.74rem;color:var(--text-3);background:var(--surface-2);padding:2px 9px;border-radius:6px;font-weight:600;direction:ltr;display:inline-block;margin-inline-start:8px;vertical-align:1px}
+.sel-prof{font-size:.8rem;color:var(--text-2);margin-bottom:9px}
+.sel-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sel-chip{font-size:.75rem;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border-soft);padding:3px 9px;border-radius:7px;white-space:nowrap}
+.sel-remove{background:none;border:none;cursor:pointer;color:var(--text-3);font-size:1.05rem;padding:6px 9px;border-radius:8px;transition:all .2s;flex-shrink:0;font-family:inherit;line-height:1}
+.sel-remove:hover{background:var(--danger-bg);color:var(--danger);transform:scale(1.12)}
+
 /* Course colors */
 .color-0{background:#667eea;color:#fff}
 .color-1{background:#f093fb;color:#fff}
@@ -359,6 +377,7 @@ body{font-family:'Vazirmatn','Segoe UI',Tahoma,Arial,sans-serif;color:var(--text
     <button class="tab active" onclick="switchTab('list')">📋 لیست دروس</button>
     <button class="tab" onclick="switchTab('timetable')">📅 برنامه هفتگی</button>
     <button class="tab" onclick="switchTab('exams')">📝 امتحانات</button>
+    <button class="tab" onclick="switchTab('selected')">✅ واحدهای انتخابی</button>
   </div>
 
   <!-- Courses List View -->
@@ -382,6 +401,11 @@ body{font-family:'Vazirmatn','Segoe UI',Tahoma,Arial,sans-serif;color:var(--text
     <div class="exam-list" id="examList">
       <div class="no-selection">ابتدا دروس مورد نظر را انتخاب کنید</div>
     </div>
+  </div>
+
+  <!-- Selected Courses View -->
+  <div class="view-section" id="viewSelected">
+    <div class="selected-list" id="selectedList"></div>
   </div>
 </div>
 
@@ -788,6 +812,52 @@ function updateUI() {
 
   renderTimetable();
   renderExams();
+  renderSelected();
+}
+
+function renderSelected() {
+  const container = document.getElementById('selectedList');
+  const sel = allCourses.filter(c => selectedKeys.has(c.key));
+
+  if (sel.length === 0) {
+    container.innerHTML = '<div class="no-selection">هنوز درسی انتخاب نکرده‌ای. از تب «لیست دروس» انتخاب کن.</div>';
+    return;
+  }
+
+  let totalUnits = 0;
+  sel.forEach(c => totalUnits += c.units);
+  const { conflictKeys } = computeConflicts();
+
+  const stateBadge = conflictKeys.size
+    ? '<span class="selected-state">⚠️ این برنامه تداخل دارد</span>'
+    : '<span class="selected-state">بدون تداخل ✓</span>';
+
+  container.innerHTML = `
+    <div class="selected-summary ${conflictKeys.size ? 'has-conflict' : ''}">
+      <div>
+        <strong>${enToFa(sel.length)}</strong> درس انتخاب شده — مجموع <strong>${enToFa(totalUnits)}</strong> واحد
+        ${stateBadge}
+      </div>
+      <button class="btn btn-outline-danger btn-sm" onclick="clearSelection()">↺ پاک کردن همه</button>
+    </div>
+  ` + sel.map(c => {
+    const isConf = conflictKeys.has(c.key);
+    const genderBadge = c.gender === 'مختلط' ? 'badge-gender mixed' : 'badge-gender';
+    return `<div class="selected-item ${isConf ? 'selected-item-conflict' : ''}">
+      <span class="color-strip" style="background:${COLORS[c.colorIdx % COLORS.length]}"></span>
+      <div class="sel-main">
+        <div class="sel-title">${c.name}<span class="sel-code">${c.key}</span></div>
+        <div class="sel-prof">استاد: ${c.prof}</div>
+        <div class="sel-chips">
+          <span class="badge badge-units">${enToFa(c.units)} واحد</span>
+          <span class="badge ${genderBadge}">${c.gender}</span>
+          ${c.sessions.map(s => `<span class="sel-chip">${s.raw}</span>`).join('')}
+          ${c.exam ? `<span class="card-exam">📝 ${c.exam.raw}</span>` : ''}
+        </div>
+      </div>
+      <button class="sel-remove" onclick="toggleCourse('${c.key}')" title="حذف از انتخاب‌ها">✕</button>
+    </div>`;
+  }).join('');
 }
 
 function highlightConflicts(keys) {
@@ -1274,6 +1344,7 @@ function switchTab(tab) {
   if (tab === 'list') document.getElementById('viewList').classList.add('active');
   else if (tab === 'timetable') document.getElementById('viewTimetable').classList.add('active');
   else if (tab === 'exams') document.getElementById('viewExams').classList.add('active');
+  else if (tab === 'selected') document.getElementById('viewSelected').classList.add('active');
 }
 
 function showToast(msg, type = 'info') {
