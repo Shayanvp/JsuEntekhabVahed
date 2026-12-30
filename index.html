@@ -85,6 +85,8 @@ html[data-theme="dark"]{
   --shadow-lg:0 16px 40px rgba(0,0,0,.55);
 }
 html[data-theme="dark"] .badge-units{background:rgba(64,139,133,.22);color:#7FC4BE}
+html[data-theme="dark"] .import-video{background:rgba(64,139,133,.18);color:#7FC4BE;border-color:rgba(127,196,190,.3)}
+html[data-theme="dark"] .import-video:hover{background:rgba(64,139,133,.28);border-color:#7FC4BE}
 html[data-theme="dark"] .badge-gender{background:rgba(224,122,44,.18);color:#F0A868}
 html[data-theme="dark"] .badge-gender.mixed{background:rgba(74,153,209,.2);color:#7FBDE4}
 html[data-theme="dark"] .badge-cap{background:rgba(255,255,255,.08);color:#BDBDBD}
@@ -306,6 +308,10 @@ body{font-family:'Vazirmatn','Segoe UI',Tahoma,Arial,sans-serif;color:var(--text
 .modal textarea:focus{outline:none;border-color:var(--primary);background:var(--surface);box-shadow:0 0 0 4px rgba(64,139,133,.12)}
 .modal-actions{display:flex;gap:10px;margin-top:16px;justify-content:flex-start}
 .modal-actions .btn{padding:11px 28px}
+.import-video{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font-size:.82rem;font-weight:700;color:#2F6B65;background:#E3EFEF;border:1.5px solid rgba(64,139,133,.28);border-radius:12px;padding:8px 14px;text-decoration:none;margin-bottom:12px;transition:all .2s}
+.import-video:hover{background:#D5EAE9;border-color:var(--primary);transform:translateY(-1px)}
+.import-video svg{flex-shrink:0}
+.import-video-arrow{opacity:.7;margin-inline-start:2px}
 .import-option{display:flex;align-items:flex-start;gap:10px;font-size:.84rem;color:var(--text-2);background:var(--surface-2);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;transition:all .2s;user-select:none;margin-bottom:12px}
 .import-option:hover{border-color:var(--primary)}
 .import-option input{width:17px;height:17px;accent-color:var(--primary);cursor:pointer;flex-shrink:0;margin-top:2px}
@@ -472,6 +478,11 @@ body{font-family:'Vazirmatn','Segoe UI',Tahoma,Arial,sans-serif;color:var(--text
     <button class="modal-close" onclick="closeImportModal()">✕</button>
     <h2>📥 ورود اطلاعات دروس</h2>
     <p>اطلاعات دروس را از سایت دانشگاه کپی کرده و دقیقاً با همان فرمت در کادر زیر بچسبانید. هر درس شامل کد و گروه، نام و مشخصات، ساعات کلاس و امتحان است.</p>
+    <a class="import-video" href="https://aparat.com/v/qttuis5" target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+      <span>مشاهده ویدیوی آموزشی نحوه ورود دروس</span>
+      <svg class="import-video-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+    </a>
     <label class="import-option">
       <input type="checkbox" id="importKeepOld">
       <span><strong>حفظ دروس قبلی و ادغام با لیست جدید</strong><br><small>درس‌های قبلی حذف نمی‌شوند؛ درس‌های تکراری (با کد یکسان) با نسخه جدید جایگزین می‌شوند و وضعیت انتخاب آن‌ها حفظ می‌شود.</small></span>
